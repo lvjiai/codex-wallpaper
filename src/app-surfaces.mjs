@@ -1,6 +1,6 @@
 const active = 'body[data-codex-wallpaper-active]';
 const main = ':is([data-app-shell-main-surface], main[class*="MainContentSurface-"])';
-const frame = ':is([data-app-shell-thread-edge-divider], [class*="MainContentFrame-"])';
+const frame = ':is([data-app-shell-main-surface], [data-app-shell-thread-edge-divider], [class*="MainContentFrame-"])';
 const scrollingPage = '[data-app-shell-inline-page-header]';
 const pageLayout = '.min-h-full > .mx-auto.bg-surface[class~="max-w-[1440px]"]';
 const pageShell = 'div.bg-surface.h-full.min-h-0.flex-col:has(> .contents > .overflow-y-auto > ' + pageLayout + ')';
@@ -12,6 +12,7 @@ const layout = ':is(div,main,section,aside):is(.h-full,.h-screen,.h-dvh,.min-h-s
 const transparent = 'background:transparent !important;';
 const glass = 'background:rgba(38,40,46,.65) !important; backdrop-filter:blur(18px) saturate(120%);';
 const composerFooter = ':is([data-thread-scroll-footer], [class*="footer-"].pointer-events-none.absolute.inset-x-0):has([data-composer-layout])';
+const mainContentBackdrop = main + ' > [class~="electron:before:bg-surface"]:has(> [data-app-shell-main-content-layout])::before';
 
 // Surface ownership is shared by the main page, right/bottom docks and portals.
 // Match the application's semantic attributes and full-height layout surfaces,
@@ -20,6 +21,11 @@ const composerFooter = ':is([data-thread-scroll-footer], [class*="footer-"].poin
 export const surfaceGroups = {
   layout: [
     layout + paint,
+    '[data-app-shell-frame]',
+    // The desktop shell paints a separate backing behind the active page.
+    '[data-app-shell-frame] [data-app-shell-surface-backing]',
+    '[data-app-shell-frame] [data-app-shell-page-surface]:has(' + main + ')',
+    '[data-app-shell-frame] .app-shell-left-panel[data-app-shell-left-panel-appearance="default"]',
     '[data-new-tab-scroll-root]',
     '[data-app-shell-pane-content-viewport]',
     '[data-app-shell-titlebar]',
@@ -54,9 +60,13 @@ export const surfaceGroups = {
 // so overriding those tokens globally would erase interactive surfaces.
 const rules = [
   ['', 'isolation:isolate; background-color:transparent !important;'],
-  [main, 'background-color:transparent !important; border-left-color:transparent !important;'],
+  [main, transparent + ' border-left-color:transparent !important;'],
+  // The unified tab strip paints the area below the toolbar on a separate layer.
+  [mainContentBackdrop, transparent],
+  [main + ' [data-app-shell-fade]', 'background-image:none !important;'],
+  [main + ' .pointer-events-none.absolute.inset-x-0[class*="--app-shell-content-fade,"]', transparent],
   [':is([data-sidebar-navigation-root], [data-slate-sidebar-content], .sidebar-navigation[class*="ConversationSidebar-"])', 'background:transparent !important; border-color:transparent !important; box-shadow:none !important; backdrop-filter:none !important;'],
-  [scrollingPage + ' > .min-h-full > [data-sticky]::before', 'background:transparent !important;'],
+  [':is(' + scrollingPage + ' > .min-h-full > [data-sticky], [data-app-shell-page-surface="true"] ' + main + ' [data-sticky])::before', transparent],
   [main + ' [class*="MainContentTopFade-"]', 'background:none !important;'],
   [main + ' .pointer-events-none.absolute.inset-x-0.from-surface[class*="background-"][class*="fade-"]', 'background-image:none !important;'],
   [main + ' .pointer-events-none.absolute.bottom-0.bg-surface[class*="background-"][class*="surface-"]', 'background-color:transparent !important;'],

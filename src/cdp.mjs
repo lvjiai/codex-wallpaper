@@ -3,12 +3,19 @@ export function checkedPort(value = 9222) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('无效的本地调试端口。');
   return port;
 }
+export function isCodexMainPage(url) {
+  try {
+    const page = new URL(url);
+    return page.protocol === 'app:' && page.host === '-' && page.pathname === '/index.html' &&
+      !page.username && !page.password;
+  } catch { return false; }
+}
 export function isCodexTarget(target, port = 9222) {
-    if (target.type !== 'page' || target.url !== 'app://-/index.html') return false;
-    try {
-      const endpoint = new URL(target.webSocketDebuggerUrl);
-      return endpoint.protocol === 'ws:' && ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname) && Number(endpoint.port) === port;
-    } catch { return false; }
+  if (target.type !== 'page' || !isCodexMainPage(target.url)) return false;
+  try {
+    const endpoint = new URL(target.webSocketDebuggerUrl);
+    return endpoint.protocol === 'ws:' && ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname) && Number(endpoint.port) === port;
+  } catch { return false; }
 }
 export async function discoverTargets(port = 9222) {
   port = checkedPort(port);

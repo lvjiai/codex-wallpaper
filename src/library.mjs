@@ -1,5 +1,5 @@
 ﻿import { readFileSync } from 'node:fs';
-import { CdpClient, discoverTargets, mainWindowExpression } from './cdp.mjs';
+import { CdpClient, discoverTargets, isCodexMainPage, mainWindowExpression } from './cdp.mjs';
 import { enumerateWallpapers, readConfig, saveConfig, wallpaperPreview } from './platform.mjs';
 import { showLibrary } from './library-panel.mjs';
 import { wallpaperTransitions } from './transitions.mjs';
@@ -8,7 +8,7 @@ import { appearanceControls, normalizeAppearance } from './appearance.mjs';
 const binding = '__codexWallpaperLibraryAction';
 const panelId = 'codex-wallpaper-library';
 
-export async function openLibrary(controller, { visible = true } = {}) {
+export async function openLibrary(controller, { visible = true, onDisconnect } = {}) {
   const config = readConfig();
   const targets = await discoverTargets(config.cdpPort || 9222);
   if (!targets.length) throw new Error('请先用调试入口打开 Codex。');
@@ -147,7 +147,7 @@ export async function openLibrary(controller, { visible = true } = {}) {
   try {
     const world = 'codex-wallpaper-library';
     const { frameTree } = await client.call('Page.getFrameTree');
-    if (frameTree.frame.url !== 'app://-/index.html') throw new Error('Codex 页面已切换，请重新打开选择器。');
+    if (!isCodexMainPage(frameTree.frame.url)) throw new Error('Codex 页面已切换，请重新打开选择器。');
     const result = await client.call('Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: world });
     contextId = result.executionContextId;
     const alreadyOpen = await render('reopen');
@@ -156,7 +156,10 @@ export async function openLibrary(controller, { visible = true } = {}) {
       return { opened: true, reused: true };
     }
     client.socket.addEventListener('message', listener);
-    client.socket.addEventListener('close', () => controller.stop(false).catch(() => {}), { once: true });
+    client.socket.addEventListener('close', () => {
+      onDisconnect?.();
+      controller.stop(false).catch(() => {});
+    }, { once: true });
     await client.call('Runtime.addBinding', { name: binding, executionContextName: world });
     const { intervalSeconds = 300, order = 'sequential', transition = 'cut', transitionMs = 1800 } = config;
     const options = {

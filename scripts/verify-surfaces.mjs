@@ -19,12 +19,28 @@ try {
       const root = host.attachShadow({ mode: 'open' });
       const base = document.createElement('style');
       base.textContent = '.bg-surface,.bg-surface-canvas{background:rgb(24,24,24)} .card{background:rgb(50,50,50)} .paper{background:white} .selected{background:rgba(255,255,255,.05)} .footer-fixture::before{content:"";background:linear-gradient(transparent,#181818)} .footer-fixture::after{content:"";background:#181818}';
+      base.textContent += '[data-app-shell-frame][data-app-shell-page-surface=true]{background:linear-gradient(#181818,#181818)} .app-shell-left-panel[data-app-shell-left-panel-appearance=default]{background:#181818} [data-app-shell-main-surface=default] [data-sticky]::before{content:"";background:#181818}';
+      base.textContent += '[data-app-shell-page-surface=true]{background-color:#181818} [class~="electron:before:bg-surface"]::before{content:"";background-color:#181818}';
       const theme = document.createElement('style');
       theme.textContent = css.replaceAll('body[data-codex-wallpaper-active]', '[data-fixture-active]');
       root.append(base, theme);
       const fixture = document.createElement('div');
       fixture.setAttribute('data-fixture-active', '');
       fixture.innerHTML = '<section data-app-shell-tab-panel-controller="right"><div><div><div id="newtab" data-new-tab-scroll-root class="bg-surface"><button class="card" id="control">Search</button><div id="selected" class="selected">Selected</div></div></div></div></section>' +
+        '<div id="frame" data-app-shell-frame data-app-shell-page-surface="true">' +
+          '<div id="surface-backing" aria-hidden="true" data-app-shell-surface-backing class="pointer-events-none absolute inset-y-0 end-0 rounded-s-xl-base bg-surface"></div>' +
+          '<aside id="sidebar" class="app-shell-left-panel" data-app-shell-left-panel-appearance="default"></aside>' +
+          '<div id="page-surface" data-app-shell-page-surface="true" data-app-shell-unified-tab-strip="true"><div>' +
+            '<main id="main" class="bg-surface" data-app-shell-main-surface="default"><header id="sticky" data-sticky></header>' +
+              '<div id="workspace" class="relative isolate flex min-h-0 flex-1 overflow-hidden electron:before:bg-surface">' +
+                '<div id="top-fade" data-app-shell-fade="true" style="background-image:linear-gradient(#181818,transparent)"></div>' +
+                '<div data-app-shell-main-content-layout="thread-edge-scroll"><div data-app-shell-focus-area="main">' +
+                  '<div id="nested-pseudo" class="electron:before:bg-surface"></div>' +
+                '</div></div>' +
+              '</div>' +
+            '</main>' +
+          '</div></div>' +
+        '</div>' +
         '<section data-app-shell-tab-panel-controller="bottom"><div><main id="viewer" class="h-full bg-surface-canvas"><article id="paper" class="paper">Document page</article></main></div></section>' +
         '<div class="footer-fixture pointer-events-none absolute inset-x-0" id="footer"><div data-composer-layout="multiline">Input</div></div>' +
         '<div role="menu" id="menu">Options</div>';
@@ -34,6 +50,15 @@ try {
         const style = (id, pseudo) => getComputedStyle(root.getElementById(id), pseudo);
         const transparent = 'rgba(0, 0, 0, 0)';
         const checks = {
+          frameGradient: style('frame').backgroundImage === 'none',
+          surfaceBacking: style('surface-backing').backgroundColor === transparent,
+          dockedSidebar: style('sidebar').backgroundColor === transparent,
+          mainSurface: style('main').backgroundColor === transparent,
+          pageSurface: style('page-surface').backgroundColor === transparent,
+          workspaceBackdrop: style('workspace', '::before').backgroundColor === transparent,
+          topFade: style('top-fade').backgroundImage === 'none',
+          nestedPseudoPreserved: style('nested-pseudo', '::before').backgroundColor === 'rgb(24, 24, 24)',
+          stickyHeader: style('sticky', '::before').backgroundColor === transparent,
           nestedNewTab: style('newtab').backgroundColor === transparent,
           bottomViewer: style('viewer').backgroundColor === transparent,
           footerGradient: style('footer', '::before').backgroundImage === 'none',
@@ -46,6 +71,10 @@ try {
         };
         fixture.removeAttribute('data-fixture-active');
         checks.disabledRestoresOriginal = style('newtab').backgroundColor === 'rgb(24, 24, 24)' && style('footer', '::after').backgroundColor === 'rgb(24, 24, 24)';
+        checks.disabledRestoresShell = style('frame').backgroundImage !== 'none' && style('sidebar').backgroundColor === 'rgb(24, 24, 24)';
+        checks.disabledRestoresSurfaceBacking = style('surface-backing').backgroundColor === 'rgb(24, 24, 24)';
+        checks.disabledRestoresWorkspace = style('workspace', '::before').backgroundColor === 'rgb(24, 24, 24)';
+        checks.disabledRestoresTopFade = style('top-fade').backgroundImage !== 'none';
         return checks;
       } finally { host.remove(); }
     }.toString()})(${JSON.stringify(appSurfaceCss)})`,

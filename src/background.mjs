@@ -55,8 +55,11 @@ if (process.argv[2] === '--serve') {
   const actions = {
     async initialize() {
       if (initialized) return { ready: true };
-      await openLibrary(controller, { visible: false });
-      initialized = true;
+      const library = await openLibrary(controller, {
+        visible: false,
+        onDisconnect: () => { initialized = false; },
+      });
+      initialized = library.opened;
       const config = readConfig();
       if (config.enabled && config.playlist?.length) {
         try { await controller.start({ persist: false }); }

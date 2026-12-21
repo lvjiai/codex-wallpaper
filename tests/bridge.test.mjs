@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import { FrameDecoder } from '../src/frames.mjs';
 import { CdpClient, isCodexTarget } from '../src/cdp.mjs';
+import { makeInjection } from '../src/inject.mjs';
 
 test('frame transport survives split headers and multiple frames per read', () => {
   const frames = [Buffer.from([255, 216, 1, 255, 217]), Buffer.from([255, 216, 2, 3, 255, 217])];
@@ -19,7 +21,26 @@ test('frame transport rejects oversized or non-JPEG payloads', () => {
 test('only the Codex main page and matching loopback endpoint are eligible', () => {
   const target = { type: 'page', url: 'app://-/index.html', webSocketDebuggerUrl: 'ws://127.0.0.1:9222/devtools/page/1' };
   assert.equal(isCodexTarget(target), true);
-  for (const mutation of [{ url: 'https://chatgpt.com/auth/login' }, { webSocketDebuggerUrl: 'ws://example.com:9222/devtools/page/1' }, { type: 'service_worker' }, { webSocketDebuggerUrl: 'ws://127.0.0.1:9333/devtools/page/1' }]) assert.equal(isCodexTarget({ ...target, ...mutation }), false);
+  assert.equal(isCodexTarget({ ...target, url: 'app://-/index.html?initialRoute=%2F#home' }), true);
+  for (const mutation of [
+    { url: 'https://chatgpt.com/auth/login' },
+    { url: 'app://-/detached-window.html?initialRoute=%2F' },
+    { url: 'app://fs/index.html?initialRoute=%2F' },
+    { webSocketDebuggerUrl: 'ws://example.com:9222/devtools/page/1' },
+    { type: 'service_worker' },
+    { webSocketDebuggerUrl: 'ws://127.0.0.1:9333/devtools/page/1' },
+  ]) assert.equal(isCodexTarget({ ...target, ...mutation }), false);
+});
+test('wallpaper injection accepts routed main windows and rejects frames and secondary pages', () => {
+  const source = makeInjection();
+  // An existing scene gives the injected script a success path without a DOM.
+  const window = { __codexWallpaperScene: {} };
+  window.top = window;
+  const run = (href, target = window) => runInNewContext(source, { URL, location: { href }, window: target });
+  const main = 'app://-/index.html?initialRoute=%2F#home';
+  assert.equal(run(main).reused, true);
+  assert.equal(run(main, { top: window }).installed, false);
+  assert.equal(run('app://-/detached-window.html?initialRoute=%2F').installed, false);
 });
 class TestSocket extends EventTarget {
   constructor() { super(); this.readyState = 0; queueMicrotask(() => { this.readyState = 1; this.dispatchEvent(new Event('open')); }); }

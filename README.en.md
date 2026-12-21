@@ -10,11 +10,11 @@ A Wallpaper Engine plugin for the ChatGPT desktop app on Windows. Play Workshop 
 2. Open the latest release and download `Codex-Wallpaper-*-Windows-x64.zip` under **Assets**. [GitHub Releases](https://github.com/lvjiai/codex-wallpaper/releases/latest)
 3. Extract the entire ZIP and double-click `Install.cmd`. The package includes Node.js. The installer registers the local plugin and creates a desktop shortcut.
 4. If ChatGPT is running, quit it from the app menu. Open the shortcut named by the installer, usually **ChatGPT** or **ChatGPT (Wallpaper)**.
-5. Click the picture icon in the left sidebar or press `Alt+Shift+W`. Pick a wallpaper in the library (`壁纸库`). ChatGPT resumes playback the next time you open it from the same shortcut.
+5. Click `壁纸库` in the left sidebar (the picture icon in older versions) or press `Alt+Shift+W`. Pick a wallpaper in the library (`壁纸库`). ChatGPT resumes playback the next time you open it from the same shortcut.
 
 The installer runs for the current Windows user. The shortcut enables a loopback debugging connection so the plugin can render inside ChatGPT. Scene wallpapers use local Wallpaper Engine assets and require no Windows capture permission.
 
-If the sidebar icon is missing, fully quit ChatGPT and reopen it from the installed shortcut. If a ChatGPT update breaks the shortcut, rerun the installer to refresh it. Use ChatGPT's Plugins page to disable or uninstall Codex Wallpaper.
+If the sidebar entry is missing, fully quit ChatGPT and reopen it from the installed shortcut. If a ChatGPT update breaks the shortcut, rerun the installer to refresh it. Use ChatGPT's Plugins page to disable or uninstall Codex Wallpaper.
 
 ## Playback
 

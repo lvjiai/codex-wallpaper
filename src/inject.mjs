@@ -1,11 +1,12 @@
 import { appSurfaceCss } from './app-surfaces.mjs';
 import { normalizeAppearance, preserveZoomAnchor } from './appearance.mjs';
+import { isCodexMainPage } from './cdp.mjs';
 
 export function installBackground({ appearance, volume = 0 } = {}, surfaceCss = '', preserveAnchor) {
   if (window.__codexWallpaperScene) return { installed: true, reused: true };
 
   const marker = 'data-codex-wallpaper-active';
-  const mainSelector = 'main[class*="MainContentSurface-"]';
+  const mainSelector = '[data-app-shell-main-surface], main[class*="MainContentSurface-"]';
   const sidebarSelector = '[data-sidebar-navigation-root]';
   const composerSelector = '[class*="ComposerLayoutRoot-"]';
   const stage = document.createElement('div');
@@ -263,5 +264,12 @@ export function installBackground({ appearance, volume = 0 } = {}, surfaceCss = 
   return { installed: true, scope: 'window', renderer: 'webwallgl' };
 }
 
-export const makeInjection = options => '(() => { if (window !== window.top || location.href !== "app://-/index.html") return { installed: false };\nreturn (' + installBackground.toString() + ')(' + JSON.stringify({ appearance: normalizeAppearance(options?.appearance, options?.dim), volume: Number.isFinite(options?.volume) ? Math.max(0, Math.min(100, options.volume)) : 0 }) + ',' + JSON.stringify(appSurfaceCss) + ',(' + preserveZoomAnchor.toString() + ')); })()';
+export function makeInjection(options) {
+  const appearance = normalizeAppearance(options?.appearance, options?.dim);
+  const volume = Number.isFinite(options?.volume) ? Math.max(0, Math.min(100, options.volume)) : 0;
+  return `(() => {
+    if (window !== window.top || !(${isCodexMainPage})(location.href)) return { installed: false };
+    return (${installBackground})(${JSON.stringify({ appearance, volume })}, ${JSON.stringify(appSurfaceCss)}, (${preserveZoomAnchor}));
+  })()`;
+}
 export const removeInjection = 'window.__codexWallpaperScene?.remove(); true';

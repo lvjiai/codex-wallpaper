@@ -491,26 +491,43 @@ export function showLibrary({ binding, panelId, wallpapers, groups, selected, vi
     if (!busy && editing !== null) cancelEditing();
   });
 
-  const launcher = document.createElement('button');
-  launcher.id = panelId + '-launcher';
-  launcher.type = 'button';
-  launcher.title = '壁纸库（Alt+Shift+W）';
-  launcher.setAttribute('aria-label', '壁纸库');
-  launcher.style.cssText = 'width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--color-text-secondary,currentColor);cursor:pointer';
-  launcher.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1"/></svg>';
-  launcher.onpointerenter = () => { launcher.style.background = 'var(--color-bg-secondary-hover, #ffffff19)'; };
-  launcher.onpointerleave = () => { launcher.style.background = 'transparent'; };
-  launcher.onclick = event => { if (event.isTrusted) host.reopen(); };
-  const attachLauncher = () => {
-    const rail = document.querySelector('nav[class*="group/sidebar-rail"] [class*="group/nav-list"]');
-    if (rail && launcher.parentElement !== rail) rail.append(launcher);
-  };
-  const railObserver = new MutationObserver(attachLauncher);
+  function mountLauncher(host) {
+    const launcher = document.createElement('button');
+    launcher.id = host.id + '-launcher';
+    launcher.type = 'button';
+    launcher.title = '壁纸库（Alt+Shift+W）';
+    launcher.setAttribute('aria-label', '壁纸库');
+    launcher.style.cssText = 'flex:none;place-items:center;border:0;box-sizing:border-box;background:transparent;color:var(--color-text-secondary,currentColor);cursor:pointer';
+    launcher.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1"/></svg>';
+    launcher.onpointerenter = () => { launcher.style.background = 'var(--color-bg-secondary-hover, #ffffff19)'; };
+    launcher.onpointerleave = () => { launcher.style.background = 'transparent'; };
+    launcher.onclick = event => { if (event.isTrusted) host.reopen(); };
+    const label = document.createElement('span');
+    label.textContent = '壁纸库';
+    launcher.append(label);
+    const attachLauncher = () => {
+      const list = document.querySelector('[data-sidebar-nav-list]');
+      const target = list || document.querySelector('nav[class*="group/sidebar-rail"] [class*="group/nav-list"]');
+      if (!target || launcher.parentElement === target) return;
+      label.hidden = !list;
+      Object.assign(launcher.style, list
+        ? { display: 'flex', width: '100%', height: '30px', padding: '5px 8px', gap: '8px', justifyContent: 'flex-start', borderRadius: '10px', fontSize: '13px', fontWeight: '430' }
+        : { display: 'grid', width: '32px', height: '32px', padding: '0', gap: '0', justifyContent: 'center', borderRadius: '8px' });
+      target.append(launcher);
+    };
+    const observer = new MutationObserver(attachLauncher);
+    attachLauncher();
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      launcher.remove();
+    };
+  }
+  const removeLauncher = mountLauncher(host);
   host.dispose = () => {
-    railObserver.disconnect();
+    removeLauncher();
     document.removeEventListener('keydown', shortcut, true);
     window.removeEventListener('resize', loadVisiblePreviews);
-    launcher.remove();
     host.remove();
   };
   const shortcut = event => {
@@ -520,8 +537,6 @@ export function showLibrary({ binding, panelId, wallpapers, groups, selected, vi
     host.reopen();
   };
   document.body.append(host);
-  attachLauncher();
-  railObserver.observe(document.body, { childList: true, subtree: true });
   document.addEventListener('keydown', shortcut, true);
   list.addEventListener('scroll', loadVisiblePreviews, { passive: true });
   window.addEventListener('resize', loadVisiblePreviews);
