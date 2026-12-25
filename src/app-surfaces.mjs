@@ -10,6 +10,7 @@ const tab = '[data-app-shell-tab-panel-controller]';
 const paint = ':is(.bg-surface,.bg-surface-canvas,.bg-surface-secondary,.bg-background-artifact-preview,.bg-token-bg-primary)';
 const layout = ':is(div,main,section,aside):is(.h-full,.h-screen,.h-dvh,.min-h-svh,.min-h-full)';
 const transparent = 'background:transparent !important;';
+const dot = main + ' .messaging-root.messaging-embedded';
 const glass = 'background:rgba(38,40,46,.65) !important; backdrop-filter:blur(18px) saturate(120%);';
 const composerFooter = ':is([data-thread-scroll-footer], [class*="footer-"].pointer-events-none.absolute.inset-x-0):has([data-composer-layout])';
 const mainContentBackdrop = main + ' > [class~="electron:before:bg-surface"]:has(> [data-app-shell-main-content-layout])::before';
@@ -22,8 +23,8 @@ export const surfaceGroups = {
   layout: [
     layout + paint,
     '[data-app-shell-frame]',
-    // The desktop shell paints a separate backing behind the active page.
-    '[data-app-shell-frame] [data-app-shell-surface-backing]',
+    // Desktop versions paint the backing on the element or its pseudo-elements.
+    ...['', '::before', '::after'].map(suffix => '[data-app-shell-frame] [data-app-shell-surface-backing]' + suffix),
     '[data-app-shell-frame] [data-app-shell-page-surface]:has(' + main + ')',
     '[data-app-shell-frame] .app-shell-left-panel[data-app-shell-left-panel-appearance="default"]',
     '[data-new-tab-scroll-root]',
@@ -65,6 +66,11 @@ const rules = [
   [mainContentBackdrop, transparent],
   [main + ' [data-app-shell-fade]', 'background-image:none !important;'],
   [main + ' .pointer-events-none.absolute.inset-x-0[class*="--app-shell-content-fade,"]', transparent],
+  [main + ' .pointer-events-none[class*="var(--app-shell-content-fade)"]', 'background-image:none !important;'],
+  // Dot nests two messaging views and paints a separate fade below the transcript.
+  [dot, transparent],
+  [dot + ' .thread-pane', transparent],
+  [dot + ' .pointer-events-none.absolute.inset-x-0.bottom-0.from-surface', 'background-image:none !important;'],
   [':is([data-sidebar-navigation-root], [data-slate-sidebar-content], .sidebar-navigation[class*="ConversationSidebar-"])', 'background:transparent !important; border-color:transparent !important; box-shadow:none !important; backdrop-filter:none !important;'],
   [':is(' + scrollingPage + ' > .min-h-full > [data-sticky], [data-app-shell-page-surface="true"] ' + main + ' [data-sticky])::before', transparent],
   [main + ' [class*="MainContentTopFade-"]', 'background:none !important;'],

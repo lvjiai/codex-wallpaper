@@ -21,6 +21,8 @@ try {
       base.textContent = '.bg-surface,.bg-surface-canvas{background:rgb(24,24,24)} .card{background:rgb(50,50,50)} .paper{background:white} .selected{background:rgba(255,255,255,.05)} .footer-fixture::before{content:"";background:linear-gradient(transparent,#181818)} .footer-fixture::after{content:"";background:#181818}';
       base.textContent += '[data-app-shell-frame][data-app-shell-page-surface=true]{background:linear-gradient(#181818,#181818)} .app-shell-left-panel[data-app-shell-left-panel-appearance=default]{background:#181818} [data-app-shell-main-surface=default] [data-sticky]::before{content:"";background:#181818}';
       base.textContent += '[data-app-shell-page-surface=true]{background-color:#181818} [class~="electron:before:bg-surface"]::before{content:"";background-color:#181818}';
+      base.textContent += '[data-app-shell-surface-backing]::before{content:"";background:#181818} [data-app-shell-surface-backing]::after{content:"";background:linear-gradient(#181818,transparent);box-shadow:inset 0 0 0 1px white}';
+      base.textContent += '.messaging-root,.thread-pane,.message-bubble{background:#242424} .dot-fade{background-image:linear-gradient(#181818,transparent)}';
       const theme = document.createElement('style');
       theme.textContent = css.replaceAll('body[data-codex-wallpaper-active]', '[data-fixture-active]');
       root.append(base, theme);
@@ -36,6 +38,11 @@ try {
                 '<div id="top-fade" data-app-shell-fade="true" style="background-image:linear-gradient(#181818,transparent)"></div>' +
                 '<div data-app-shell-main-content-layout="thread-edge-scroll"><div data-app-shell-focus-area="main">' +
                   '<div id="nested-pseudo" class="electron:before:bg-surface"></div>' +
+                  '<div id="dot-header" class="dot-fade pointer-events-none bg-[image:var(--app-shell-content-fade)]"></div>' +
+                  '<div id="dot-root" class="messaging-root messaging-embedded"><div id="dot-pane" class="thread-pane">' +
+                    '<div id="dot-bubble" class="message-bubble"></div>' +
+                    '<div id="dot-footer" class="dot-fade pointer-events-none absolute inset-x-0 bottom-0 from-surface"></div>' +
+                  '</div></div>' +
                 '</div></div>' +
               '</div>' +
             '</main>' +
@@ -52,11 +59,17 @@ try {
         const checks = {
           frameGradient: style('frame').backgroundImage === 'none',
           surfaceBacking: style('surface-backing').backgroundColor === transparent,
+          backingFill: style('surface-backing', '::before').backgroundColor === transparent,
+          backingGradient: style('surface-backing', '::after').backgroundImage === 'none',
+          backingOutlinePreserved: style('surface-backing', '::after').boxShadow !== 'none',
           dockedSidebar: style('sidebar').backgroundColor === transparent,
           mainSurface: style('main').backgroundColor === transparent,
           pageSurface: style('page-surface').backgroundColor === transparent,
           workspaceBackdrop: style('workspace', '::before').backgroundColor === transparent,
           topFade: style('top-fade').backgroundImage === 'none',
+          dotBackground: style('dot-root').backgroundColor === transparent && style('dot-pane').backgroundColor === transparent,
+          dotFades: style('dot-header').backgroundImage === 'none' && style('dot-footer').backgroundImage === 'none',
+          dotBubblePreserved: style('dot-bubble').backgroundColor === 'rgb(36, 36, 36)',
           nestedPseudoPreserved: style('nested-pseudo', '::before').backgroundColor === 'rgb(24, 24, 24)',
           stickyHeader: style('sticky', '::before').backgroundColor === transparent,
           nestedNewTab: style('newtab').backgroundColor === transparent,
@@ -73,8 +86,11 @@ try {
         checks.disabledRestoresOriginal = style('newtab').backgroundColor === 'rgb(24, 24, 24)' && style('footer', '::after').backgroundColor === 'rgb(24, 24, 24)';
         checks.disabledRestoresShell = style('frame').backgroundImage !== 'none' && style('sidebar').backgroundColor === 'rgb(24, 24, 24)';
         checks.disabledRestoresSurfaceBacking = style('surface-backing').backgroundColor === 'rgb(24, 24, 24)';
+        checks.disabledRestoresBackingFill = style('surface-backing', '::before').backgroundColor === 'rgb(24, 24, 24)';
+        checks.disabledRestoresBackingGradient = style('surface-backing', '::after').backgroundImage !== 'none';
         checks.disabledRestoresWorkspace = style('workspace', '::before').backgroundColor === 'rgb(24, 24, 24)';
         checks.disabledRestoresTopFade = style('top-fade').backgroundImage !== 'none';
+        checks.disabledRestoresDot = style('dot-pane').backgroundColor === 'rgb(36, 36, 36)' && style('dot-footer').backgroundImage !== 'none';
         return checks;
       } finally { host.remove(); }
     }.toString()})(${JSON.stringify(appSurfaceCss)})`,
